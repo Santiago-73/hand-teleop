@@ -99,6 +99,7 @@ Measured on my laptop, so take them as rough numbers:
 - Sending three fixed hand positions over UDP, panda_link8 ended up less than 1 mm from each target, with the orientation unchanged and the gripper opening and closing correctly.
 - Tracker: between 19 and 32 FPS at 1280x720 depending on the run. My first measurement gave 19 (MediaPipe taking around 49 ms per frame on the CPU), the demo recording shows around 31. Either way MediaPipe is the main bottleneck.
 - UDP packet to /hand/target: median 32 ms (22 to 52 ms over 20 tries), measured inside WSL. The Windows to WSL hop itself is under 1 ms (0.4 ms round trip).
+- Gestures: 1406 frames recorded by me (483 other, 256 fist, 233 pinch, 233 thumbs up, 201 open). On a held-out 20% the MLP gets 98.6% against 82.6% for the rule-based version. The MLP gets 4 of 282 test frames wrong (other/open and thumbs up/fist), the rules mostly fail on "other" poses that have the fingers stretched out. Inference takes about 17 us per frame in numpy, nothing next to MediaPipe.
 
 Tests: `.venv\Scripts\python.exe -m pytest tests` for the gestures (on synthetic hands, plus a full training run), and `cd ros2/hand_teleop_bridge && python3 -m pytest test` in WSL for the mapping, clutch and gesture actions.
 
