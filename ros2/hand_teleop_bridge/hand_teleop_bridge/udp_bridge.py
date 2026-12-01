@@ -11,7 +11,7 @@ from rclpy.node import Node
 from std_msgs.msg import Bool, Float32, String
 from visualization_msgs.msg import Marker
 
-from hand_teleop_bridge.actions import GestureActions, gesture_from_msg
+from hand_teleop_bridge.actions import RELEASE_RATIO, GestureActions, gesture_from_msg
 from hand_teleop_bridge.mapping import Clutch, Ema, Workspace, image_to_robot
 
 
@@ -24,6 +24,7 @@ class UdpBridge(Node):
         self.declare_parameter("rate_hz", 60.0)
         self.declare_parameter("timeout", 0.5)  # stop publishing the target if no hand for this long
         self.declare_parameter("smoothing", 0.35)  # 1 = no filter, 0.1 = very smooth but laggy
+        self.declare_parameter("release_ratio", RELEASE_RATIO)  # open the gripper above this pinch ratio
         for name, value in vars(ws_defaults).items():
             self.declare_parameter(name, value)
 
@@ -33,7 +34,7 @@ class UdpBridge(Node):
         self.ws = Workspace(**{n: float(g(n)) for n in vars(ws_defaults)})
         self.ema = Ema(g("smoothing"))
         self.clutch = Clutch(self.ws)
-        self.actions = GestureActions()
+        self.actions = GestureActions(g("release_ratio"))
 
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(("0.0.0.0", g("port")))
@@ -87,7 +88,7 @@ class UdpBridge(Node):
         gesture = gesture_from_msg(m)
         if gesture != self.actions.gesture:
             self.get_logger().info(f"Gesture: {gesture}")
-        cmd = self.actions(gesture)
+        cmd = self.actions(gesture, m.get("pinch"))
         if cmd.recenter:
             self.clutch.recenter()
             self.get_logger().info("Recentered")
